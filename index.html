@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blinder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="play">
+    <h1>Blinder</h1>
+    <div class="blinds" aria-hidden="true"></div>
+    <p>See less. Connect more.</p>
+    <h2>What are you here for?</h2>
+    <div class="choices">
+      <button class="choice on" aria-pressed="true">Open<small>See where it goes</small></button>
+      <button class="choice" aria-pressed="false">Friendship<small>Make a friend</small></button>
+    </div>
+    <h2>Ages</h2>
+    <div class="ages">
+      <label>From <input type="number" min="18" max="99" value="18"></label>
+      <label>To <input type="number" min="18" max="99" value="25"></label>
+    </div>
+    <button id="find">Find a match</button>
+    <p id="note" role="status"></p>
+  </section>
+  <section id="chats" hidden>
+    <h1>Chats</h1>
+    <p>No chats yet. Find a match to start one.</p>
+  </section>
+  <section id="me" hidden>
+    <h1>Me</h1>
+    <p>Sign-up is the next step we build.</p>
+    <p id="status">Checking the server…</p>
+  </section>
+</main>
+<nav>
+  <button data-tab="play" aria-current="page">Play</button>
+  <button data-tab="chats">Chats</button>
+  <button data-tab="me">Me</button>
+</nav>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
