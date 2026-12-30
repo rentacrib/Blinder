@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blinder</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#e6d8ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap">
+
+
+</head>
+<body>
+<div class="orb a"></div><div class="orb b"></div>
+<main>
+<section id="deck"><div class="top"><button class="round" id="undo" aria-label="Undo last swipe" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button><div class="brand"><img alt="" class="mark">BLINDER</div><button class="round" data-tab="me" aria-label="My profile" id="avatar2"></button></div><div id="stack"><div id="under" aria-hidden="true"></div><div id="card"></div></div><div id="swipes"><button class="round" id="nope" aria-label="Pass"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="round" id="like" aria-label="Like"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.800 4.500 4.500 0 0 1 8 2.800c0 6-8 11-8 11z"/></svg></button></div></section>
+<section id="likes" hidden><div class="top" style="margin:0 0 16px"><h1>Matches</h1><div id="mechip"><button data-tab="me" id="myname"></button><button class="round" data-tab="me" aria-label="My profile" id="avatar"></button></div></div><p id="liked">No matches yet.</p></section>
+<section id="discover" hidden></section>
+<section id="play" hidden>
+  <div class="brand"><img alt="" class="mark">BLINDER</div>
+  <h1>See less.<br>Connect more.</h1><p>Someone new, before you know their name.</p>
+  <h2>Your intention</h2>
+  <div class="intents glass">
+    <button class="intent" aria-pressed="true">Open <span>See where it goes</span></button>
+    <button class="intent" aria-pressed="false">Friendship <span>Good company</span></button>
+    <button class="intent" aria-pressed="false">Sparks <span>Flirty, adults only</span></button>
+  </div>
+  <h2>Age range</h2>
+  <div class="ages"><label class="glass">From<input id="min" type="number" min="18" max="99" value="18"></label><label class="glass">To<input id="max" type="number" min="18" max="99" value="25"></label></div>
+  <button class="cta" id="find">Find a match</button><button id="how" style="display:block;margin:12px auto;border:0;background:none;color:var(--lav)">How it works</button><p id="note" role="status"></p>
+</section>
+<section id="chats" hidden><h1>Chats</h1><p>No conversations yet. Find a match to begin one.</p></section>
+<section id="me" hidden><h1>You, unrevealed</h1><div id="myphoto" class="round"></div><h2 id="mename"></h2><p id="mine" style="white-space:pre-line"></p><br><button id="redo">Redo my answers</button> <button id="rephoto">Change photo</button> <button id="preview-me">Preview my profile</button> <label style="display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;margin-top:12px">Pause my profile<input type="checkbox" id="paused" style="width:22px;height:22px;accent-color:#ee1d74"></label><button id="replay">Take the tour</button><details id="edit" style="margin:16px 0"><summary>Edit one answer</summary><div></div></details><h2>Privacy</h2><p>In this preview, your answers, photo and chats stay on this device.</p><br><button id="logout">Log out</button> <button id="wipe">Delete my data</button><p id="status">Checking the server…</p></section>
+</main>
+<nav class="glass"><button data-tab="deck"  aria-current="page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3c1 4 8 6 8 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 2-3 0-6-1-9z"/><path d="M11 14l2 2.500-2 2.500-2-2.500z"/></svg><span>Browse</span></button><button data-tab="play" ><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12l6.400-6.400"/><circle cx="7.500" cy="14.500" r="1" fill="currentColor"/></svg><span>Blind</span></button><button data-tab="discover" ><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></svg><span>Lounge</span></button><button data-tab="likes" ><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6l-6 3.5V17a4 4 0 0 1-2-3V8a4 4 0 0 1 4-4z"/><path d="M8 8.500h8M8 11.500h8M8 14.500h4"/></svg><span>Chats</span></button></nav>
+
+<div class="full" id="intro" hidden><div class="center glass invite"><h1>Meet with the blinds closed</h1><p>We’ll look for someone who’s online now. You both accept before the chat starts. Your name, photo and profile stay hidden unless you both choose to open the blinds. Either of you can leave at any time.</p><h2>House rules</h2><p>Adults only. No harassment, threats, hate, sexual content nobody asked for, scams or screenshots shared without consent. Breaking these can get you banned.</p><button class="cta" id="go">I agree, find someone</button><br><br><button data-close>Not now</button></div></div>
+<div class="full" id="searching" hidden><div class="center"><div class="face seek"></div><h1>Finding someone online</h1><p id="searchnote" role="status"></p><button class="cta" id="later" hidden>Browse while I wait</button><br><button data-close>Cancel</button></div></div>
+<div class="full" id="invite" hidden><div class="center glass invite"><div class="face"></div><h1>Someone is online</h1><p id="count" role="status"></p><br><div class="row"><button data-close>Decline</button><button class="cta" id="accept">Accept</button></div></div></div>
+<div class="full" id="chat" hidden>
+  <header class="glass"><button data-close>Leave</button><div><span id="who">MidnightEcho</span></div><button id="more" hidden>Options</button></header>
+  <div id="blinds" hidden><div id="profile"></div><div id="slats"></div></div>
+  <div id="revealbar" class="glass" hidden></div><div id="log"></div><p id="typing" role="status"></p>
+  <div class="row tools" id="blindtools" hidden><button id="reveal">Open the blinds</button><button id="report">Report</button><button id="block">Block</button><button id="starter">Give us a topic</button></div>
+  <button class="cta" id="again" hidden>Find someone else</button>
+  
+  <div class="send glass"><input id="text" aria-label="Message" placeholder="Message" maxlength="1000"><button id="send">Send</button></div>
+</div>
+
+<div class="full" id="onboard" hidden></div>
+
+
+<div id="sheet" hidden><div id="panel" role="dialog" aria-modal="true" aria-label="Profile details"><div id="grab"><i></i><h2 id="sname"></h2><p id="sgoal"></p></div><div id="body"></div><div id="acts"><button id="sclose">Close</button><button id="sno">Pass</button><button class="yes" id="syes">Like</button></div></div></div>
+<template id="terms">Version 1. Effective: at launch.
+
+1. Who we are
+Blinder is operated by [legal name, registration number, address]. Contact: [email, phone]. By ticking "I agree" you accept these Terms, including the Community Rules. If you disagree, do not use Blinder.
+
+2. Who may join
+You must be at least 18, legally able to contract and allowed by law to use a dating service. You must never have been convicted of a sexual offence, human trafficking or a violent offence against a person, or been removed from Blinder. We may ask for proof of age or identity and suspend you until we get it. Suspected under-18 accounts are removed.
+
+3. What Blinder is
+An introduction service: profiles, browsing, anonymous chat, matching, rooms and confessions. We may add assisted matchmaking. We do not promise a match, reply or relationship, and we are not a marriage, counselling, medical, escort or employment agency.
+
+4. Account, code and PIN
+Keep one account. Keep your code and PIN secret; never share them, sell or transfer the account. If you lose them we may be unable to recover your account or data. You are responsible for activity on your account unless we failed to use reasonable security. Report unauthorised access promptly.
+
+5. Honest profiles and catfishing
+Information must be true, current and about you. A recent, genuine photo of you is required. No stolen, borrowed, AI-generated or heavily altered images, and no false age, gender, location, relationship or parental status. Catfishing leads to a ban and may be reported to police. A verification label shows only that the stated check passed.
+
+6. Community Rules
+Never:
+- harass, sexually harass, threaten, stalk, bully, defame or discriminate;
+- send sexual messages or images nobody asked for;
+- share or threaten to share intimate images, or use them to demand anything (sextortion);
+- sexualise or endanger a child;
+- ask for money, scam, advertise, recruit or offer sex for payment;
+- blackmail, traffic, use violence or break the law;
+- screenshot, record, copy or pass on anyone's profile, photos, messages, confessions or contacts without permission;
+- reveal another person's identity or private details, including in confessions or rooms;
+- use bots, scrape, spread malware, attack security, or evade a block or ban.
+
+7. Consent
+A match, a like, a "Casual" or "FWB" goal, or opening the blinds is never consent to sexual contact. Consent must be freely given and may be withdrawn at any time. "No", silence or stopping replies must be respected.
+
+8. Your safety
+We do not routinely check identity, criminal, medical, financial or marital history. You decide whom to trust and meet. Never send money, airtime, gift cards, crypto, passwords, codes or ID. Meet first in public, use your own transport and tell someone you trust. In danger, contact the police first.
+
+9. Reports, moderation and appeals
+You may unmatch, block or report anyone at [in-app button and email]. We aim to review urgent safety reports within 24 hours, but cannot guarantee it. We may review profiles and reported content, access messages where reasonably necessary to investigate, prevent harm or obey the law, preserve evidence, remove content, restrict or ban accounts and report offences. We are not obliged to monitor everything. False or malicious reports are a breach. Appeal within 30 days at [email]; we will tell you the outcome.
+
+10. Your content
+You keep ownership and confirm you may share it. You give us a free, non-exclusive, worldwide licence to host, store, format and display it only to run, secure and improve Blinder. It ends on deletion, except backups and required records. We use your name, photo or story in marketing only with separate consent.
+
+11. Fees
+Blinder is free unless a price is shown. Before charging we show price, currency, inclusions, billing, renewal and cancellation, and get your agreement. Refunds are given where the law requires or we fail to provide what you paid for.
+
+12. Our property
+The software, design, name and logo belong to us or our licensors. You get a personal, limited, revocable, non-transferable right to use them. We may use your feedback without payment. Send infringement complaints, with the work, location and a statement of truth, to [email].
+
+13. Changes to the service and ending
+We may change, pause or end features, with reasonable notice where practical. Third-party services are outside our control. You may delete your account at any time. We may suspend or end access for breach, legal reasons, risk to others or closure. Terms that should survive do.
+
+14. Disclaimers
+As far as the law allows, Blinder is provided "as is". We do not warrant that users are truthful or safe, that matches will suit you, or that service is uninterrupted or secure.
+
+15. Limit of liability
+As far as the law allows, we are not liable for users' conduct online or offline, including harassment, deception, scams or harm at meetings, or for indirect loss, lost profit or emotional distress. Our total liability is the greater of fees you paid in the past 12 months and US$[amount]. Nothing limits liability for death or injury caused by our negligence, fraud, wilful misconduct, gross negligence, data protection breaches or anything that cannot lawfully be limited.
+
+16. Indemnity
+You will cover our reasonable losses from third-party claims caused by your breach, content or unlawful conduct, except losses caused by our fault.
+
+17. Disputes
+Contact [email] first; both sides try to resolve it within 30 days. Zimbabwean law and courts apply. Either side may seek urgent relief. Users abroad keep mandatory local rights.
+
+18. General
+These Terms and the Privacy Policy are the whole agreement. Invalid parts do not affect the rest. Delay is not a waiver. We may transfer to a successor who honours these Terms, after notice. Neither side is liable for events beyond reasonable control; data duties continue. No one else gets rights. We give at least 14 days' notice of material changes (less if law or safety requires) and ask you to accept again where needed.</template>
+<template id="privacy">Version 1. Effective: at launch.
+
+1. Who is responsible
+[Legal name] is the data controller for Blinder. Data Protection Officer: [name, contact]. POTRAZ licence: [number]. We follow Zimbabwe's Cyber and Data Protection Act [Chapter 12:07], its regulations and other laws that apply to you.
+
+2. What we collect
+- Account: username, code, PIN (stored only hashed), age, and any contact you add.
+- Profile: gender, interest, town, goal, photo, description, hobbies, lifestyle, children, deal breakers and answers.
+- Sensitive, if you give it: religion, sexual orientation or preferences, relationship type and health information.
+- Activity: online status, last active time, profile views, likes, matches, messages, chats, posts, blocks and reports.
+- Technical: IP address, device, browser, log times, approximate location.
+- Support, safety evidence, verification documents, payment records, and reports about you.
+
+3. Why, and on what ground
+Account, matching, messages and essential notices: our agreement with you. Sensitive information: your separate written or electronic consent. Safety, fraud prevention, security and improvement: legitimate interests and legal duties. Marketing: consent. Lawful requests: legal obligation. You may withdraw consent; earlier use stays lawful. We do not sell your information.
+
+4. Matching
+We may rank profiles automatically or match manually. You may ask how, object, or ask a person to review a significant decision such as a ban.
+
+5. Who sees it
+Other users see what your profile and settings allow; they could copy it despite our rules. Your photo and identity stay hidden in blind chat until you both open the blinds. Users can see your activity status (online, active today or this week) unless you turn it off. Authorised staff see what they need. Contracted providers: [names and countries]. Authorities and advisers where law, safety or legal claims require. A successor, after notice. Partners get only totals or referral codes unless you consent.
+
+6. Outside Zimbabwe
+Providers may store data abroad. We transfer it only as the Act allows and notify or get approval from the Authority where required.
+
+7. How long we keep it
+Profile, photos and messages: until deletion, then removed within 30 days. Backups: within 90 days. Security logs: 12 months. Reports, bans and evidence: up to 3 years after closure. Consent and payment records: as law requires. Inactive accounts: deleted after 12 months, with notice where possible. Legal holds may extend these.
+
+8. Security
+Encryption in transit, PIN hashing, limited staff access, logs, backups and reviews. No system is completely secure. We report breaches to POTRAZ within 24 hours of awareness, and tell users at high risk within 72 hours.
+
+9. Your rights
+Access, correction, deletion, objection, restriction, withdrawal of consent, portability where the law provides, and no solely automated significant decisions. Email [privacy email]; we aim to answer within 30 days, sooner if required. You may complain to POTRAZ, or your local regulator in the UK or EU.
+
+10. Children
+Adults only. Report under-18 users to [safety email]. We restrict the account, delete data unless law requires keeping it, and report concerns.
+
+11. Device storage
+We use only storage needed to sign you in, stay secure and remember settings. We will ask before any analytics or advertising cookies.
+
+12. Earlier contacts
+If you joined our matchmaking through Reddit or elsewhere, we will not move your answers into Blinder without your agreement.
+
+13. Changes and contact
+We post updates here, give notice of material changes and ask for new consent where required. Contact: [email, phone, address].</template>
+<div class="full" id="legal" hidden style="z-index:9;overflow:auto;display:block"><button id="legalx">Back</button><h1></h1><p style="white-space:pre-wrap;font-size:14px"></p></div>
+
+
+
+
+<div class="full" id="modal" hidden><div class="center glass invite"></div></div>
+
+
+<div class="full" id="settings" hidden></div>
+
+
+
+
+<div id="banner" role="alert" hidden></div>
+
+
+
+<script src="/config.js"></script>
+<script src="/app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/live.js"></script>
+<script src="/supabase.js"></script>
+</body>
+</html>
