@@ -31,17 +31,25 @@ function showFeed(){const y=scrollY;requestAnimationFrame(()=>scrollTo(0,y));vie
   box.append(bar,composer('Post anonymously',async v=>{await act(filter=='All'?'Confession':filter,null,v);showFeed()}));
   D.posts.filter(p=>filter=='All'||p.t==filter).forEach(p=>{const t=el('div','','tools2'),th=el('div');
     ['Relate','Support','Funny','Interesting'].forEach(k=>t.append(btn(k+' '+(p.r[k]||0),async()=>{await act(k,p.id);showFeed()})));
-    const open=()=>{th.textContent='';p.c.forEach(([id,body,mine])=>{const c=el('div');c.append(el('p',body));if(!mine)c.append(safety('report','block',id,showFeed));th.append(c)});th.append(composer('Reply',async v=>{await act('comment',p.id,v);showFeed()}))};
-    t.append(btn('Comments '+p.c.length,()=>{if(opened_.delete(p.id))th.textContent='';else{opened_.add(p.id);open()}}),...(p.mine?[]:[btn('Connect',async e=>{const b=e.target;if(await act('request',p.id))b.textContent='Request sent'}),btn('Report',async()=>{await act('report',p.id);showFeed()})]));
-    if(opened_.has(p.id))open();
+t.append(btn('Replies '+p.c.length,()=>thread(p.id)),...(p.mine?[]:[btn('Connect',async e=>{const b=e.target;if(await act('request',p.id))b.textContent='Request sent'}),btn('Report',async()=>{await act('report',p.id);showFeed()})]));
     box.append(panel('',el('small',p.t),el('h2',p.b),t,th))})}
+function live(log,load,render){let last='';const draw=async()=>{const rows=await load();if(!rows||!log.isConnected)return;const sig=JSON.stringify(rows);if(sig===last)return;last=sig;log.textContent='';if(!rows.length)log.append(el('p','No replies yet.','hint'));rows.forEach(r=>log.append(render(r)))};
+  timer=setInterval(()=>{if(!log.isConnected)return clearInterval(timer);if(!document.hidden&&!$('discover').hidden)draw()},5000);return draw}
+function thread(id){go(()=>{const p=D.posts.find(x=>x.id==id);view('Replies',feed);if(!p){box.append(el('p','This post is no longer available.'));return}
+  const log=el('div');let draw;
+  draw=live(log,async()=>await fetchD()?(D.posts.find(x=>x.id==id)||{c:[]}).c:null,([cid,body,mine])=>{const c=panel('',el('div',body));if(!mine)c.append(safety('report','block',cid,()=>draw()));return c});
+  box.append(panel('',el('small',p.t),el('h2',p.b)),log,composer('Reply',async v=>{await act('comment',id,v);draw()}));draw()})}
+function dthread(rid,text){go(()=>{view('Replies',drop);const log=el('div');let draw;
+  const call=async extra=>{const {data,error}=await sb.rpc('drop_thread',{p_rid:rid,...extra});if(error&&extra)alert(/slow down/.test(error.message)?'Slow down and try again later.':'That did not work. Try again.');return error?null:data};
+  draw=live(log,()=>call(),([id,body,mine])=>{const c=panel('',el('small',mine?'You':'Anonymous'),el('div',body));if(!mine)c.append(btn('Report',async()=>{await call({p_report:id});draw()}));return c});
+  box.append(panel('',el('small',rid?'Anonymous':'You'),el('div',text)),log,composer('Reply',async v=>{await call({p_val:v});draw()}));draw()})}
 function drop(){go(showDrop)}
 function showDrop(){view('Daily Drop',true);
   box.append(el('div',String(D.streak),'ring'),el('p','Day streak'),panel('hero',el('h2',D.q)));
-  if(!D.mine)box.append(composer('Your answer unfrosts the rest',async v=>{await act('answer',null,v);showDrop()}));else box.append(panel('',el('small','You'),el('div',D.mine)));
+  if(!D.mine)box.append(composer('Your answer unfrosts the rest',async v=>{await act('answer',null,v);showDrop()}));else box.append(panel('',el('small','You'),el('div',D.mine),btn('Replies',()=>dthread(null,D.mine))));
   if(D.mine&&D.minecount)box.append(el('p',D.minecount+' relate to your answer','hint'));
   D.answers.forEach(([rid,text,n,done])=>{const d=panel(D.mine?'':'frost',el('small','Anonymous'),el('div',text));d.append(el('small',n+' relate'));
-    if(D.mine){const t=safety('dreport','dblock',rid,showDrop);t.prepend(btn(done?'Related ✓':'Relate',async()=>{if(!done&&await act('relate',rid))showDrop()}));d.append(t)}box.append(d)});
+    if(D.mine){const t=safety('dreport','dblock',rid,showDrop);t.prepend(btn('Replies',()=>dthread(rid,text)),btn(done?'Related ✓':'Relate',async()=>{if(!done&&await act('relate',rid))showDrop()}));d.append(t)}box.append(d)});
   const cal=el('div','','tools2'),past=el('p');D.past.forEach(([day,q])=>cal.append(btn(day,()=>past.textContent=q)));box.append(el('h2','Past drops'),cal,past)}
 document.querySelector('nav [data-tab=discover]').addEventListener('click',home);
 
@@ -126,6 +134,7 @@ $('likes').addEventListener('click',()=>controls(false));
 const STEPS=[
 ['deck','#card','Swipe to choose','Drag a profile right to like it, or left to pass.'],
 ['deck','#swipes','Or tap','The cross passes, the heart likes and Peek shows more.'],
+['deck','#undo','Changed your mind?','Undo brings back your last swipe.'],
 ['play','nav [data-tab=play]','Blind','Chat with someone online before you know who they are. The blinds open only if you both choose.'],
 ['discover','nav [data-tab=discover]','Lounge','Join chat rooms, read confessions and answer the Daily Drop.'],
 ['likes','nav [data-tab=likes]','Chats','Requests, new matches and your conversations.'],

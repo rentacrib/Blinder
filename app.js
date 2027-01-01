@@ -205,12 +205,14 @@ function hints(hobbies,goal,town,age){const out=[],mine=(A.hobbies||'').split(',
   if(town&&town.toLowerCase()==(A.town||'').trim().toLowerCase())out.push('You’re both in '+town);
   if(age&&A.ages&&age>=A.ages[0]&&age<=A.ages[1])out.push('In your age range');return out}
 const fits=p=>hints(p[4].split(' · '),p[3],p[2],p[1]);
+function lookAgain(){const a=el('button','Look again','cta');a.onpointerdown=e=>e.stopPropagation();
+  a.onclick=async()=>{a.disabled=true;await queue;const {error}=await sb.rpc('look_again');if(error){a.disabled=false;alert('That did not work. Try again.');return}await loadDeck()};return a}
 function card(){
   for(let i=people.length-1;i>=at;i--)if(liked.includes(people[i][0])||gone.has(people[i][0])||banlist.has(people[i][0]))people.splice(i,1);
   const c=$('card'),p=people[at],q=people[at+1];c.textContent='';c.style.transition='none';c.style.transform='';c.classList.toggle('blank',!p||!!load('paused'));
   $('under').hidden=!q;if(q)$('under').style.backgroundImage=pic(q);$('swipes').hidden=!p;
   if(!p){c.style.backgroundImage='none';const b=el('button','Change preferences','cta');b.onpointerdown=e=>e.stopPropagation();b.onclick=()=>{only=null;n=1;snap=JSON.stringify(A);ask()};
-    c.append(el('h1','No more cards'),el('p','That’s everyone who fits who you want to meet and your age range.'),b);return}
+    c.append(el('h1','No more cards'),el('p','That’s everyone who fits who you want to meet and your age range.'),lookAgain(),b);return}
   if(load('paused')){$('under').hidden=$('swipes').hidden=true;c.style.backgroundImage='none';const b=el('button','Resume my profile','cta');b.onpointerdown=e=>e.stopPropagation();b.onclick=()=>pause(false);
     c.append(el('h1','You’re paused'),el('p','Nobody new can find you. Your chats still work.'),b);return}
   c.style.backgroundImage=pic(p);if(covered(p[0]))c.append(el('div',mode()=='private'?'Photos are covered in Private mode':'Private profile. Opens if you both agree','why'));

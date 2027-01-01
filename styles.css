@@ -220,3 +220,5 @@ nav button{position:relative}
 #toast{background:#21104a;color:#fff}
 #deck h1,#deck h2{overflow-wrap:anywhere;white-space:normal}
 body:has(#installbar,#pushbar) main section,body:has(#installbar,#pushbar) .full{scroll-padding-bottom:80px}body:has(#installbar,#pushbar) main section::after{content:"";display:block;height:72px}
+
+*{-webkit-tap-highlight-color:transparent!important}button,#card,nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button:focus:not(:focus-visible){outline:0}button:active{transform:scale(.95)}
