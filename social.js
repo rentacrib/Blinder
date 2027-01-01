@@ -7,6 +7,8 @@ const composer=(hint,go)=>{const d=el('div','','send glass'),i=el('input');i.max
 const rooms=[['Late Night','Why are you still up?'],['Student Life','Which module is finishing you?'],['Relationships','A green flag nobody mentions?'],['Unpopular Opinions','Defend one.'],['Random','Best part of today?']];
 const safety=(report,block,id,redraw)=>{const t=el('div','','tools2'),b=btn('Block',()=>{});
   sure(b,async()=>{if(await act(block,id))redraw()});t.append(btn('Report',async()=>{if(await act(report,id))redraw()}),b);return t};
+let showName=false;
+const nameSwitch=()=>{const l=el('label'),x=el('input');x.type='checkbox';x.checked=showName;x.onchange=()=>showName=x.checked;l.style.cssText='display:flex;gap:10px;align-items:center;min-height:44px';l.append(x,'Show my name if we already chat');return l};
 const opened_=new Set();let D=null,filter='All',screen=0,timer=0;
 async function fetchD(){const {data,error}=await sb.rpc('lounge');if(!error)D=data;return !error}
 async function go(draw){const run=++screen;clearInterval(timer);if(!await fetchD()){if(run===screen){view('Lounge');box.append(el('p','Could not load. Check your connection.'),btn('Try again',()=>go(draw)))}return}if(run===screen)draw()}
@@ -21,17 +23,17 @@ function list(){go(()=>{view('Chat rooms',true);rooms.forEach((r,i)=>box.append(
 function room(i){go(()=>{const [name,start]=rooms[i];view(name,list);const count=el('p'),log=el('div'),note=el('p');let last='';
   const draw=()=>{count.textContent=D.talking[i]+' talking · swipe left to hop';const sig=JSON.stringify(D.rooms[i]);if(sig===last)return;last=sig;log.textContent='';
     [[0,'Blinder Host · team',start,false],...D.rooms[i]].forEach(([id,who,text,mine])=>{const d=el('div','','post');d.append(el('small',mine?'You':who),el('div',text));
-      if(id&&!mine){const t=el('div','','tools2');t.append(btn('Whisper',async()=>{if(await act('request',id))note.textContent='Private chat request sent to '+who+'. They must accept.'}),btn('Report',async()=>{if(await act('report',id)){note.textContent='Reported. Thank you.';draw()}}),sure(el('button','Block'),async()=>{await act('block',id);draw()}));d.append(t)}log.append(d)})};
+      if(id&&!mine){const t=el('div','','tools2');t.append(btn('Whisper',async()=>{if(await act('request',id,showName?'show':null))note.textContent='Private chat request sent to '+who+'. They must accept.'}),btn('Report',async()=>{if(await act('report',id)){note.textContent='Reported. Thank you.';draw()}}),sure(el('button','Block'),async()=>{await act('block',id);draw()}));d.append(t)}log.append(d)})};
   const hop=()=>room((i+1)%rooms.length);let x=0;log.ontouchstart=e=>x=e.touches[0].clientX;log.ontouchend=e=>{if(x-e.changedTouches[0].clientX>80)hop()};
-  box.append(count,btn('Next room',hop),log,note,composer('Say something',async v=>{await act('room',i,v);draw()}));draw();
+  box.append(count,btn('Next room',hop),nameSwitch(),log,note,composer('Say something',async v=>{await act('room',i,v);draw()}));draw();
   timer=setInterval(async()=>{if(!log.isConnected)return clearInterval(timer);if(!document.hidden&&!$('discover').hidden&&await fetchD()&&log.isConnected)draw()},5000)})}
 function feed(){go(showFeed)}
 function showFeed(){const y=scrollY;requestAnimationFrame(()=>scrollTo(0,y));view('Confessions',true);
   const bar=el('div','','tools2');['All','Confession','Funny Thought','Question','Secret'].forEach(t=>{const b=btn(t,()=>{filter=t;showFeed()});b.setAttribute('aria-pressed',t==filter);bar.append(b)});
-  box.append(bar,composer('Post anonymously',async v=>{await act(filter=='All'?'Confession':filter,null,v);showFeed()}));
+  box.append(bar,composer('Post anonymously',async v=>{await act(filter=='All'?'Confession':filter,null,v);showFeed()}),nameSwitch());
   D.posts.filter(p=>filter=='All'||p.t==filter).forEach(p=>{const t=el('div','','tools2'),th=el('div');
     ['Relate','Support','Funny','Interesting'].forEach(k=>t.append(btn(k+' '+(p.r[k]||0),async()=>{await act(k,p.id);showFeed()})));
-t.append(btn('Replies '+p.c.length,()=>thread(p.id)),...(p.mine?[]:[btn('Connect',async e=>{const b=e.target;if(await act('request',p.id))b.textContent='Request sent'}),btn('Report',async()=>{await act('report',p.id);showFeed()})]));
+t.append(btn('Replies '+p.c.length,()=>thread(p.id)),...(p.mine?[]:[btn('Connect',async e=>{const b=e.target;if(await act('request',p.id,showName?'show':null))b.textContent='Request sent'}),btn('Report',async()=>{await act('report',p.id);showFeed()})]));
     box.append(panel('',el('small',p.t),el('h2',p.b),t,th))})}
 function live(log,load,render){let last='';const draw=async()=>{const rows=await load();if(!rows||!log.isConnected)return;const sig=JSON.stringify(rows);if(sig===last)return;last=sig;log.textContent='';if(!rows.length)log.append(el('p','No replies yet.','hint'));rows.forEach(r=>log.append(render(r)))};
   timer=setInterval(()=>{if(!log.isConnected)return clearInterval(timer);if(!document.hidden&&!$('discover').hidden)draw()},5000);return draw}
