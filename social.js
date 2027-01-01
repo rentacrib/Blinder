@@ -9,6 +9,22 @@ const safety=(report,block,id,redraw)=>{const t=el('div','','tools2'),b=btn('Blo
   sure(b,async()=>{if(await act(block,id))redraw()});t.append(btn('Report',async()=>{if(await act(report,id))redraw()}),b);return t};
 let showName=false;
 const nameSwitch=()=>{const l=el('label'),x=el('input');x.type='checkbox';x.checked=showName;x.onchange=()=>showName=x.checked;l.style.cssText='display:flex;gap:10px;align-items:center;min-height:44px';l.append(x,'Show my name if we already chat');return l};
+// unseen counts, remembered on this device
+let S=JSON.parse(localStorage.getItem('loungeSeen')||'null'),N=null,mineDrop=[];
+const top_=l=>l.reduce((m,x)=>Math.max(m,x[0]),0);
+const unseen=(l,last,mine)=>l.filter(x=>x[0]>(last||0)&&!x[mine]).length;
+const tag=n=>n?' · '+n+' new':'';
+const keep=()=>localStorage.setItem('loungeSeen',JSON.stringify(S));
+function paint(){const b=document.querySelector('nav [data-tab=discover]');if(!S||!N)return;
+  const n=N.rooms.reduce((t,r,i)=>t+unseen(r,S.r[i],3),0)+N.posts.reduce((t,p)=>t+unseen(p.c,S.p[p.id],2),0)+unseen(mineDrop,S.d,2);
+  let x=b.querySelector('.count');if(!x){x=el('span','','count');b.style.position='relative';x.style.cssText='position:absolute;top:2px;left:50%;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e11d48;color:#fff;font:700 11px/18px system-ui;text-align:center';b.append(x)}
+  x.hidden=!n;x.textContent=n>99?'99+':n}
+function see(kind,id,list){if(!S)return;if(kind==='d')S.d=Math.max(S.d||0,top_(list));else S[kind][id]=Math.max(S[kind][id]||0,top_(list));
+  if(N){if(kind==='r')N.rooms[id]=list;else if(kind==='p'){const p=N.posts.find(x=>x.id==id);if(p)p.c=list}else mineDrop=list}keep();paint()}
+async function poll(){if(!uid||document.hidden)return;const {data,error}=await sb.rpc('lounge');if(error)return;N=data;
+  if(data.mine){const r=await sb.rpc('drop_thread',{p_rid:null});if(!r.error)mineDrop=r.data||[]}
+  if(!S){S={r:{},p:{},d:top_(mineDrop)};data.rooms.forEach((r,i)=>S.r[i]=top_(r));data.posts.forEach(p=>S.p[p.id]=top_(p.c));keep()}paint()}
+setTimeout(poll,3000);setInterval(poll,8000);
 const opened_=new Set();let D=null,filter='All',screen=0,timer=0;
 async function fetchD(){const {data,error}=await sb.rpc('lounge');if(!error)D=data;return !error}
 async function go(draw){const run=++screen;clearInterval(timer);if(!await fetchD()){if(run===screen){view('Lounge');box.append(el('p','Could not load. Check your connection.'),btn('Try again',()=>go(draw)))}return}if(run===screen)draw()}
@@ -19,9 +35,9 @@ function home(){go(()=>{view('Lounge');const b=busiest(),p=D.posts[0];
   box.append(el('p',D.talking[b]?'Tonight: '+rooms[b][0]+' is the busiest room.':'The rooms are quiet. Start one.'),h,
     panel('live',el('small','Happening now'),el('h2',rooms[b][0]+' · '+D.talking[b]+' talking'),btn('Hop into rooms',list)),
     panel('confess',el('small','Confession of the moment'),el('h2',p?p.b:'No confessions yet.'),btn('Read and share',feed)))})}
-function list(){go(()=>{view('Chat rooms',true);rooms.forEach((r,i)=>box.append(btn(r[0]+' · '+D.talking[i]+' talking',()=>room(i),'roombtn')))})}
+function list(){go(()=>{view('Chat rooms',true);rooms.forEach((r,i)=>box.append(btn(r[0]+' · '+D.talking[i]+' talking'+tag(S?unseen(D.rooms[i],S.r[i],3):0),()=>room(i),'roombtn')))})}
 function room(i){go(()=>{const [name,start]=rooms[i];view(name,list);const count=el('p'),log=el('div'),note=el('p');let last='';
-  const draw=()=>{count.textContent=D.talking[i]+' talking · swipe left to hop';const sig=JSON.stringify(D.rooms[i]);if(sig===last)return;last=sig;log.textContent='';
+  const draw=()=>{see('r',i,D.rooms[i]);count.textContent=D.talking[i]+' talking · swipe left to hop';const sig=JSON.stringify(D.rooms[i]);if(sig===last)return;last=sig;log.textContent='';
     [[0,'Blinder Host · team',start,false],...D.rooms[i]].forEach(([id,who,text,mine])=>{const d=el('div','','post');d.append(el('small',mine?'You':who),el('div',text));
       if(id&&!mine){const t=el('div','','tools2');t.append(btn('Whisper',async()=>{if(await act('request',id,showName?'show':null))note.textContent='Private chat request sent to '+who+'. They must accept.'}),btn('Report',async()=>{if(await act('report',id)){note.textContent='Reported. Thank you.';draw()}}),sure(el('button','Block'),async()=>{await act('block',id);draw()}));d.append(t)}log.append(d)})};
   const hop=()=>room((i+1)%rooms.length);let x=0;log.ontouchstart=e=>x=e.touches[0].clientX;log.ontouchend=e=>{if(x-e.changedTouches[0].clientX>80)hop()};
@@ -33,22 +49,22 @@ function showFeed(){const y=scrollY;requestAnimationFrame(()=>scrollTo(0,y));vie
   box.append(bar,composer('Post anonymously',async v=>{await act(filter=='All'?'Confession':filter,null,v);showFeed()}),nameSwitch());
   D.posts.filter(p=>filter=='All'||p.t==filter).forEach(p=>{const t=el('div','','tools2'),th=el('div');
     ['Relate','Support','Funny','Interesting'].forEach(k=>t.append(btn(k+' '+(p.r[k]||0),async()=>{await act(k,p.id);showFeed()})));
-t.append(btn('Replies '+p.c.length,()=>thread(p.id)),...(p.mine?[]:[btn('Connect',async e=>{const b=e.target;if(await act('request',p.id,showName?'show':null))b.textContent='Request sent'}),btn('Report',async()=>{await act('report',p.id);showFeed()})]));
+t.append(btn('Replies '+p.c.length+tag(S?unseen(p.c,S.p[p.id],2):0),()=>thread(p.id)),...(p.mine?[]:[btn('Connect',async e=>{const b=e.target;if(await act('request',p.id,showName?'show':null))b.textContent='Request sent'}),btn('Report',async()=>{await act('report',p.id);showFeed()})]));
     box.append(panel('',el('small',p.t),el('h2',p.b),t,th))})}
 function live(log,load,render){let last='';const draw=async()=>{const rows=await load();if(!rows||!log.isConnected)return;const sig=JSON.stringify(rows);if(sig===last)return;last=sig;log.textContent='';if(!rows.length)log.append(el('p','No replies yet.','hint'));rows.forEach(r=>log.append(render(r)))};
   timer=setInterval(()=>{if(!log.isConnected)return clearInterval(timer);if(!document.hidden&&!$('discover').hidden)draw()},5000);return draw}
 function thread(id){go(()=>{const p=D.posts.find(x=>x.id==id);view('Replies',feed);if(!p){box.append(el('p','This post is no longer available.'));return}
   const log=el('div');let draw;
-  draw=live(log,async()=>await fetchD()?(D.posts.find(x=>x.id==id)||{c:[]}).c:null,([cid,body,mine])=>{const c=panel('',el('div',body));if(!mine)c.append(safety('report','block',cid,()=>draw()));return c});
+  draw=live(log,async()=>{if(!await fetchD())return null;const c=(D.posts.find(x=>x.id==id)||{c:[]}).c;see('p',id,c);return c},([cid,body,mine])=>{const c=panel('',el('div',body));if(!mine)c.append(safety('report','block',cid,()=>draw()));return c});
   box.append(panel('',el('small',p.t),el('h2',p.b)),log,composer('Reply',async v=>{await act('comment',id,v);draw()}));draw()})}
 function dthread(rid,text){go(()=>{view('Replies',drop);const log=el('div');let draw;
   const call=async extra=>{const {data,error}=await sb.rpc('drop_thread',{p_rid:rid,...extra});if(error&&extra)alert(/slow down/.test(error.message)?'Slow down and try again later.':'That did not work. Try again.');return error?null:data};
-  draw=live(log,()=>call(),([id,body,mine])=>{const c=panel('',el('small',mine?'You':'Anonymous'),el('div',body));if(!mine)c.append(btn('Report',async()=>{await call({p_report:id});draw()}));return c});
+  draw=live(log,async()=>{const r=await call();if(r&&!rid)see('d',0,r);return r},([id,body,mine])=>{const c=panel('',el('small',mine?'You':'Anonymous'),el('div',body));if(!mine)c.append(btn('Report',async()=>{await call({p_report:id});draw()}));return c});
   box.append(panel('',el('small',rid?'Anonymous':'You'),el('div',text)),log,composer('Reply',async v=>{await call({p_val:v});draw()}));draw()})}
 function drop(){go(showDrop)}
 function showDrop(){view('Daily Drop',true);
   box.append(el('div',String(D.streak),'ring'),el('p','Day streak'),panel('hero',el('h2',D.q)));
-  if(!D.mine)box.append(composer('Your answer unfrosts the rest',async v=>{await act('answer',null,v);showDrop()}));else box.append(panel('',el('small','You'),el('div',D.mine),btn('Replies',()=>dthread(null,D.mine))));
+  if(!D.mine)box.append(composer('Your answer unfrosts the rest',async v=>{await act('answer',null,v);showDrop()}));else box.append(panel('',el('small','You'),el('div',D.mine),btn('Replies'+tag(S?unseen(mineDrop,S.d,2):0),()=>dthread(null,D.mine))));
   if(D.mine&&D.minecount)box.append(el('p',D.minecount+' relate to your answer','hint'));
   D.answers.forEach(([rid,text,n,done])=>{const d=panel(D.mine?'':'frost',el('small','Anonymous'),el('div',text));d.append(el('small',n+' relate'));
     if(D.mine){const t=safety('dreport','dblock',rid,showDrop);t.prepend(btn('Replies',()=>dthread(rid,text)),btn(done?'Related ✓':'Relate',async()=>{if(!done&&await act('relate',rid))showDrop()}));d.append(t)}box.append(d)});
