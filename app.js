@@ -253,11 +253,11 @@ function photoStep(){
   const o=$('onboard');o.hidden=false;o.textContent='';o.scrollTop=0;
   const pick=el('input');pick.type='file';pick.accept='image/*';pick.hidden=true;
   const box=el('label','Tap to add your photo');box.id='preview';box.append(pick);
-  const next=el('button',PH?'Save photo':'Enter Blinder','cta'),err=el('p');let url=PH||'';
+  const next=el('button','OK, use this photo','cta'),swap=el('button',PH?'Change picture':'Choose picture'),err=el('p');swap.type='button';swap.style.cssText='width:100%;min-height:48px;margin-bottom:8px;border-radius:99px';swap.onclick=()=>pick.click();let url=PH||'';
   if(PH){box.style.backgroundImage=`url(${PH})`;box.firstChild.textContent=''}
-  pick.onchange=()=>{const f=pick.files[0];if(!f)return;const img=new Image(),src=URL.createObjectURL(f);
+  pick.onchange=()=>{const f=pick.files[0];setTimeout(()=>pick.value='');if(!f)return;const img=new Image(),src=URL.createObjectURL(f);
     img.onload=()=>{const s=Math.min(1,700/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*s;cv.height=img.height*s;
-      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);url=cv.toDataURL('image/jpeg',.8);box.style.backgroundImage=`url(${url})`;box.firstChild.textContent='';err.textContent='';URL.revokeObjectURL(src)};
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);url=cv.toDataURL('image/jpeg',.8);swap.textContent='Change picture';box.style.backgroundImage=`url(${url})`;box.firstChild.textContent='';err.textContent='';URL.revokeObjectURL(src)};
     img.onerror=()=>err.textContent='That file could not be opened. Try another photo.';img.src=src};
   next.onclick=async()=>{if(!url){err.textContent='Add a photo to continue.';return}
     next.disabled=true;err.textContent='Saving…';const path=uid+'/photo.jpg';
@@ -269,7 +269,7 @@ function photoStep(){
   const sample=faceSample(A.gender=='Man'?'Man':'Woman'),hide="<svg viewBox='0 60 300 300' aria-hidden='true'><g fill='#14081f'><rect x='100' y='148' width='46' height='34' rx='12'/><rect x='154' y='148' width='46' height='34' rx='12'/><path d='M144 158h12v7h-12z'/></g><path d='M104 194q46-12 92 0-8 46-46 48-38-2-46-48Z' fill='#fff'/></svg>";
   [['Clear face','ok'],['Blurry','no blur'],['Face hidden','no',hide]].forEach(([label,kind,extra])=>{const f=el('figure','',kind),i=el('i'),face=el('span');face.style.backgroundImage=sample;i.append(face);if(extra)i.insertAdjacentHTML('beforeend',extra);f.append(i,el('figcaption',(kind=='ok'?'✓ ':'✕ ')+label));tiles.append(f)});
   rule.append(el('b','Let your face show'),el('p','Profiles without a clear photo that shows your face will be deleted.'),tiles);
-  o.append(el('h1',PH?'Change your photo':'Add your photo'),el('p',PH?'Tap the picture to choose a new one.':'A clear photo of you. It is required.'),box,rule,err,next);
+  o.append(el('h1',PH?'Change your photo':'Add your photo'),el('p',PH?'Tap the picture to choose a new one.':'A clear photo of you. It is required.'),box,rule,err,swap,next);
   if(PH){const c=el('button','Cancel');c.onclick=()=>o.hidden=true;o.append(c)}
 }
 $('logout').onclick=async()=>{await queue;await sb.auth.signOut();localStorage.clear();location.reload()};
@@ -300,7 +300,19 @@ function auth(mode){
     if(error){err.textContent='Could not connect. Try again.';return}
     if(!data){err.textContent='That username is taken.';return}
     keys(v,code,pin)};
-  o.append(logo(),el('h1','Create your account'),el('p','Pick a username. Matches see it, so leave out your real name.'),name,err,go,link('Already have an account? Log in','login'));
+  const tip=el('p','3 to 20 letters, numbers or underscores.'),ideas=el('div'),more=el('button','More name ideas');
+  ideas.style.cssText='display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0';tip.setAttribute('aria-live','polite');
+  const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+  const isFree=async v=>{const {data,error}=await sb.rpc('username_free',{name:v});return error?null:data};
+  const suggest=async()=>{more.disabled=true;const base=name.value.replace(/\W/g,'').replace(/\d+$/,'').slice(0,14),set=new Set();
+    while(set.size<8)set.add((base.length>2&&set.size<4?base+pickOne(['_','',''])+'':pickOne(['Sunny','Quiet','Bold','Lucky','Calm','Swift','Mellow','Brave'])+pickOne(['Owl','Lion','Fox','Kudu','Panda','Robin','Otter','Heron']))+Math.floor(10+Math.random()*90));
+    const list=[...set],free=await Promise.all(list.map(isFree));ideas.textContent='';
+    list.filter((v,i)=>free[i]).slice(0,4).forEach(v=>{const b=el('button',v);b.type='button';b.onclick=()=>{name.value=v;name.oninput()};ideas.append(b)});more.disabled=false};
+  let wait;name.oninput=()=>{clearTimeout(wait);err.textContent='';const v=name.value.trim();
+    if(!/^\w{3,20}$/.test(v)){tip.textContent='3 to 20 letters, numbers or underscores.';return}
+    tip.textContent='Checking…';wait=setTimeout(async()=>{const ok=await isFree(v);if(name.value.trim()!==v)return;tip.textContent=ok===null?'Could not check. Check your connection.':ok?'✓ '+v+' is available':'✗ '+v+' is taken. Try one below.';if(ok===false)suggest()},400)};
+  more.onclick=suggest;suggest();
+  o.append(logo(),el('h1','Create your account'),el('p','Pick a username. Matches see it, so leave out your real name.'),name,tip,ideas,more,err,go,link('Already have an account? Log in','login'));
 }
 function keys(username,code,pin){
   const o=$('onboard');o.textContent='';o.scrollTop=0;
