@@ -31,10 +31,10 @@ async function go(draw){const run=++screen;clearInterval(timer);if(!await fetchD
 async function act(kind,id,val,other){const {error}=await sb.rpc('act',{kind,id:id??null,val:val??null,other:other??null});if(error)alert(/slow down/.test(error.message)?'Slow down and try again later.':'That did not work. Try again.');await fetchD();return !error}
 const busiest=()=>D.talking.indexOf(Math.max(...D.talking));
 function home(){go(()=>{view('Lounge');const b=busiest(),p=D.posts[0];
-  const h=panel('hero',el('small','Daily Drop · '+D.streak+' day streak'),el('h2',D.q),btn(D.mine?'See the responses':'Answer to unfrost others',drop,'cta'));
+  const h=panel('hero',el('small','Daily Drop · '+D.streak+' day streak'),el('h2',D.q),btn((D.mine?'See the responses':'Answer to unfrost others')+tag(S?unseen(mineDrop,S.d,2):0),drop,'cta'));
   box.append(el('p',D.talking[b]?'Tonight: '+rooms[b][0]+' is the busiest room.':'The rooms are quiet. Start one.'),h,
-    panel('live',el('small','Happening now'),el('h2',rooms[b][0]+' · '+D.talking[b]+' talking'),btn('Hop into rooms',list)),
-    panel('confess',el('small','Confession of the moment'),el('h2',p?p.b:'No confessions yet.'),btn('Read and share',feed)))})}
+    panel('live',el('small','Happening now'),el('h2',rooms[b][0]+' · '+D.talking[b]+' talking'),btn('Hop into rooms'+tag(S?D.rooms.reduce((t,r,i)=>t+unseen(r,S.r[i],3),0):0),list)),
+    panel('confess',el('small','Confession of the moment'),el('h2',p?p.b:'No confessions yet.'),btn('Read and share'+tag(S?D.posts.reduce((t,p)=>t+unseen(p.c,S.p[p.id],2),0):0),feed)))})}
 function list(){go(()=>{view('Chat rooms',true);rooms.forEach((r,i)=>box.append(btn(r[0]+' · '+D.talking[i]+' talking'+tag(S?unseen(D.rooms[i],S.r[i],3):0),()=>room(i),'roombtn')))})}
 function room(i){go(()=>{const [name,start]=rooms[i];view(name,list);const count=el('p'),log=el('div'),note=el('p');let last='';
   const draw=()=>{see('r',i,D.rooms[i]);count.textContent=D.talking[i]+' talking · swipe left to hop';const sig=JSON.stringify(D.rooms[i]);if(sig===last)return;last=sig;log.textContent='';
