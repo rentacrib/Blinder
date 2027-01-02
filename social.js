@@ -30,11 +30,23 @@ async function fetchD(){const {data,error}=await sb.rpc('lounge');if(!error)D=da
 async function go(draw){const run=++screen;clearInterval(timer);if(!await fetchD()){if(run===screen){view('Lounge');box.append(el('p','Could not load. Check your connection.'),btn('Try again',()=>go(draw)))}return}if(run===screen)draw()}
 async function act(kind,id,val,other){const {error}=await sb.rpc('act',{kind,id:id??null,val:val??null,other:other??null});if(error)alert(/slow down/.test(error.message)?'Slow down and try again later.':'That did not work. Try again.');await fetchD();return !error}
 const busiest=()=>D.talking.indexOf(Math.max(...D.talking));
-function home(){go(()=>{view('Lounge');const b=busiest(),p=D.posts[0];
-  const h=panel('hero',el('small','Daily Drop · '+D.streak+' day streak'),el('h2',D.q),btn((D.mine?'See the responses':'Answer to unfrost others')+tag(S?unseen(mineDrop,S.d,2):0),drop,'cta'));
-  box.append(el('p',D.talking[b]?'Tonight: '+rooms[b][0]+' is the busiest room.':'The rooms are quiet. Start one.'),h,
-    panel('live',el('small','Happening now'),el('h2',rooms[b][0]+' · '+D.talking[b]+' talking'),btn('Hop into rooms'+tag(S?D.rooms.reduce((t,r,i)=>t+unseen(r,S.r[i],3),0):0),list)),
-    panel('confess',el('small','Confession of the moment'),el('h2',p?p.b:'No confessions yet.'),btn('Read and share'+tag(S?D.posts.reduce((t,p)=>t+unseen(p.c,S.p[p.id],2),0):0),feed)))})}
+const KIND={'Confession':['🤫',285],'Funny Thought':['😄',35],'Question':['❓',205],'Secret':['🔒',335]};
+const ago=at=>{if(!at)return'';const m=Math.max(0,(Date.now()-at)/60000);return m<1?'now':m<60?Math.floor(m)+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'};
+const more=(...k)=>{const d=el('details','','more'),m=el('summary','⋯');m.setAttribute('aria-label','More options');d.append(m,...k);return d};
+function postCard(p,redraw){const [icon,h]=KIND[p.t]||KIND.Confession,c=el('article','','glass card2');c.style.setProperty('--h',h);
+  const head=el('div','','head'),who=el('div');who.append(el('b',p.mine?'You':'Anonymous'),el('small',p.t+(M[p.id]?' · '+ago(M[p.id][0]):'')));head.append(el('span',icon,'ava'),who);
+  if(!p.mine)head.append(more(btn('Connect',async e=>{const b=e.target;if(await act('request',p.id,showName?'show':null))b.textContent='Request sent'}),nameSwitch(),btn('Report',async()=>{await act('report',p.id);redraw()})));
+  const react=el('div','','reacts');[['Relate','🙌'],['Support','💜'],['Funny','😂'],['Interesting','🤔']].forEach(([k,i])=>{const b=btn(i+' '+(p.r[k]||0),async()=>{await act(k,p.id);redraw()});b.setAttribute('aria-label',k);b.title=k;react.append(b)});
+  c.append(head,el('p',p.b,'big'),react);const last=p.c[p.c.length-1];if(last){const q=el('div','','msg peek');q.textContent=last[1];q.onclick=()=>thread(p.id);c.append(q)}
+  c.append(btn((p.c.length?'Replies '+p.c.length:'Be the first to reply')+tag(S?unseen(p.c,S.p[p.id],2):0),()=>thread(p.id),'wide'));return c}
+const fab=f=>{const b=btn('+',f,'fab');b.setAttribute('aria-label','New post');return b};
+let writing=false,kind='Confession';
+function home(){go(async()=>{await meta();view('Lounge');
+  const h=el('div','','drophero');h.append(el('small','Daily Drop · 🔥 '+D.streak+' day streak'),el('h2',D.q),el('small',D.answers.length+(D.answers.length==1?' answer':' answers')+' from others today'),btn((D.mine?'See the responses':'Answer to unfrost others')+tag(S?unseen(mineDrop,S.d,2):0),drop,'wide'));
+  const strip=el('div','','strip');rooms.forEach(([name],i)=>{const n=S?unseen(D.rooms[i],S.r[i],3):0,b=btn('',()=>room(i),'story'+(D.talking[i]?' on':''));b.append(el('span',['🌙','🎓','💞','🔥','🎲'][i],'ava'),el('small',name));if(n)b.append(el('i',n));b.setAttribute('aria-label',name+', '+D.talking[i]+' talking'+tag(n));strip.append(b)});
+  box.append(h,el('h2','Rooms'),strip,el('h2','Confessions'));D.posts.slice(0,8).forEach(p=>box.append(postCard(p,home)));
+  if(!D.posts.length)box.append(el('p','No confessions yet. Start one.','hint'));
+  box.append(btn('All confessions'+tag(S?D.posts.reduce((t,p)=>t+unseen(p.c,S.p[p.id],2),0):0),feed,'wide'),fab(()=>{writing=true;feed()}))})}
 function list(){go(()=>{view('Chat rooms',true);rooms.forEach((r,i)=>box.append(btn(r[0]+' · '+D.talking[i]+' talking'+tag(S?unseen(D.rooms[i],S.r[i],3):0),()=>room(i),'roombtn')))})}
 function room(i){go(()=>{const [name,start]=rooms[i];view(name,list);const count=el('p'),log=el('div'),note=el('p');let last='';
   const draw=()=>{see('r',i,D.rooms[i]);count.textContent=D.talking[i]+' talking · swipe left to hop';const sig=JSON.stringify(D.rooms[i]);if(sig===last)return;last=sig;log.textContent='';
@@ -45,35 +57,29 @@ function room(i){go(()=>{const [name,start]=rooms[i];view(name,list);const count
   timer=setInterval(async()=>{if(!log.isConnected)return clearInterval(timer);if(!document.hidden&&!$('discover').hidden&&await fetchD()&&log.isConnected)draw()},5000)})}
 function feed(){go(showFeed)}
 function showFeed(){const y=scrollY;requestAnimationFrame(()=>scrollTo(0,y));view('Confessions',true);
-  const bar=el('div','','tools2');['All','Confession','Funny Thought','Question','Secret'].forEach(t=>{const b=btn(t,()=>{filter=t;showFeed()});b.setAttribute('aria-pressed',t==filter);bar.append(b)});
-  box.append(bar,composer('Post anonymously',async v=>{await act(filter=='All'?'Confession':filter,null,v);showFeed()}),nameSwitch());
-  D.posts.filter(p=>filter=='All'||p.t==filter).forEach(p=>{const t=el('div','','tools2'),th=el('div');
-    ['Relate','Support','Funny','Interesting'].forEach(k=>t.append(btn(k+' '+(p.r[k]||0),async()=>{await act(k,p.id);showFeed()})));
-t.append(btn('Replies '+p.c.length+tag(S?unseen(p.c,S.p[p.id],2):0),()=>thread(p.id)),...(p.mine?[]:[btn('Connect',async e=>{const b=e.target;if(await act('request',p.id,showName?'show':null))b.textContent='Request sent'}),btn('Report',async()=>{await act('report',p.id);showFeed()})]));
-    box.append(panel('',el('small',p.t),el('h2',p.b),t,th))})}
-function live(log,load,render){let last='';const draw=async()=>{const rows=await load();if(!rows||!log.isConnected)return;const sig=JSON.stringify(rows);if(sig===last)return;last=sig;log.textContent='';if(!rows.length)log.append(el('p','No replies yet.','hint'));rows.forEach(r=>log.append(render(r)))};
-  timer=setInterval(()=>{if(!log.isConnected)return clearInterval(timer);if(!document.hidden&&!$('discover').hidden)draw()},5000);return draw}
-function thread(id){go(()=>{const p=D.posts.find(x=>x.id==id);view('Replies',feed);if(!p){box.append(el('p','This post is no longer available.'));return}
-  const log=el('div');let draw;
-  draw=live(log,async()=>{if(!await fetchD())return null;const c=(D.posts.find(x=>x.id==id)||{c:[]}).c;see('p',id,c);return c},([cid,body,mine])=>{const c=panel('',el('div',body));if(!mine)c.append(safety('report','block',cid,()=>draw()));return c});
-  box.append(panel('',el('small',p.t),el('h2',p.b)),log,composer('Reply',async v=>{await act('comment',id,v);draw()}));draw()})}
-function dthread(rid,text){go(()=>{view('Replies',drop);const log=el('div');let draw;
-  const call=async extra=>{const {data,error}=await sb.rpc('drop_thread',{p_rid:rid,...extra});if(error&&extra)alert(/slow down/.test(error.message)?'Slow down and try again later.':'That did not work. Try again.');return error?null:data};
-  draw=live(log,async()=>{const r=await call();if(r&&!rid)see('d',0,r);return r},([id,body,mine])=>{const c=panel('',el('small',mine?'You':'Anonymous'),el('div',body));if(!mine)c.append(btn('Report',async()=>{await call({p_report:id});draw()}));return c});
-  box.append(panel('',el('small',rid?'Anonymous':'You'),el('div',text)),log,composer('Reply',async v=>{await call({p_val:v});draw()}));draw()})}
+  const bar=el('div','','reacts');['All',...Object.keys(KIND)].forEach(t=>{const b=btn(t,()=>{filter=t;showFeed()});b.setAttribute('aria-pressed',t==filter);bar.append(b)});box.append(bar);
+  if(writing){const w=el('div','','glass card2'),pick=el('div','','reacts');if(KIND[filter])kind=filter;
+    Object.keys(KIND).forEach(k=>{const b=btn(KIND[k][0]+' '+k,()=>{kind=k;[...pick.children].forEach(x=>x.setAttribute('aria-pressed',x===b))});b.setAttribute('aria-pressed',k==kind);pick.append(b)});
+    w.append(pick,composer('Post anonymously',async v=>{writing=false;filter='All';await act(kind,null,v);await meta();showFeed()}),btn('Cancel',()=>{writing=false;showFeed()}));box.append(w)}
+  D.posts.filter(p=>filter=='All'||p.t==filter).forEach(p=>box.append(postCard(p,showFeed)));
+  box.append(fab(()=>{writing=true;showFeed();scrollTo(0,0)}));if(!Object.keys(M).length)meta().then(()=>{if(box.querySelector('.fab'))showFeed()})}
+let thread,dthread;
 function drop(){go(showDrop)}
 function showDrop(){view('Daily Drop',true);
-  box.append(el('div',String(D.streak),'ring'),el('p','Day streak'),panel('hero',el('h2',D.q)));
-  if(!D.mine)box.append(composer('Your answer unfrosts the rest',async v=>{await act('answer',null,v);showDrop()}));else box.append(panel('',el('small','You'),el('div',D.mine),btn('Replies'+tag(S?unseen(mineDrop,S.d,2):0),()=>dthread(null,D.mine))));
-  if(D.mine&&D.minecount)box.append(el('p',D.minecount+' relate to your answer','hint'));
-  D.answers.forEach(([rid,text,n,done])=>{const d=panel(D.mine?'':'frost',el('small','Anonymous'),el('div',text));d.append(el('small',n+' relate'));
-    if(D.mine){const t=safety('dreport','dblock',rid,showDrop);t.prepend(btn('Replies',()=>dthread(rid,text)),btn(done?'Related ✓':'Relate',async()=>{if(!done&&await act('relate',rid))showDrop()}));d.append(t)}box.append(d)});
-  const cal=el('div','','tools2'),past=el('p');D.past.forEach(([day,q])=>cal.append(btn(day,()=>past.textContent=q)));box.append(el('h2','Past drops'),cal,past)}
+  const h=el('div','','drophero');h.append(el('small','🔥 '+D.streak+' day streak'),el('h2',D.q));box.append(h);
+  if(!D.mine)box.append(composer('Your answer unfrosts the rest',async v=>{await act('answer',null,v);showDrop()}));
+  else{const m=el('div','','msg me');m.append(el('div',D.mine));box.append(m,btn('Replies'+tag(S?unseen(mineDrop,S.d,2):0),()=>dthread(null,D.mine),'wide'));if(D.minecount)box.append(el('p','🙌 '+D.minecount+' relate to your answer','hint'))}
+  D.answers.forEach(([rid,text,n,done])=>{const d=el('article','','glass card2'+(D.mine?'':' frost'));d.style.setProperty('--h',(rid*67)%360);
+    const head=el('div','','head');head.append(el('span','👤','ava'),el('b','Anonymous'));d.append(head,el('p',text,'big'));
+    if(D.mine){head.append(more(...safety('dreport','dblock',rid,showDrop).children));const r=el('div','','reacts');
+      r.append(btn((done?'🙌 Related ':'🙌 Relate ')+n,async()=>{if(!done&&await act('relate',rid))showDrop()}),btn('Replies',()=>dthread(rid,text)));d.append(r)}
+    else d.append(el('small','🙌 '+n));box.append(d)});
+  const cal=el('div','','reacts'),past=el('p');D.past.forEach(([day,q])=>cal.append(btn(day,()=>past.textContent=q)));box.append(el('h2','Past drops'),cal,past)}
 document.querySelector('nav [data-tab=discover]').addEventListener('click',home);
 
 document.querySelector('[data-soon]')?.remove();
 // Group-chat view: times, day dividers, bubbles, replies
-document.head.append(el('style','.chat{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}.chat .msg{align-self:flex-start;cursor:pointer;animation:none;flex:none}.chat .msg.me{align-self:flex-end;color:#fff}.who{font-weight:700;font-size:13px}.time{display:block;text-align:right;font-size:11px;opacity:.65}.day{align-self:center;font-size:12px;opacity:.7;padding:2px 10px}.quote{border-left:3px solid currentColor;padding-left:8px;margin:2px 0 4px;font-size:13px;opacity:.75}'));
+document.head.append(el('style','#discover .card2{padding:16px;border-radius:22px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px;background-image:linear-gradient(140deg,hsl(var(--h) 85% 60%/.18),transparent 70%)}.head{display:flex;gap:10px;align-items:center}.head small{display:block;opacity:.65}.ava{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--grad);flex:none}.big{font-size:19px;line-height:1.45;margin:0;overflow-wrap:anywhere}.reacts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.reacts button{border-radius:99px;min-height:40px}.reacts [aria-pressed=true]{background:var(--grad);color:#fff}#discover .wide{width:100%;min-height:46px;border-radius:99px;margin-bottom:12px}.peek{cursor:pointer;max-width:90%;animation:none}.more{margin-left:auto;text-align:right}.more summary{list-style:none;cursor:pointer;font-size:24px;min-width:40px;text-align:center}.drophero{background:var(--grad);color:#fff;border-radius:26px;padding:22px;margin-bottom:18px;box-shadow:0 14px 34px #7b2ff73d}.drophero h2{font-size:25px;color:#fff;margin:8px 0}.drophero .wide{background:#fff;color:#3b1675;margin:12px 0 0;font-weight:700}.strip{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px}#discover .story{flex:none;width:76px;background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}.story .ava{width:62px;height:62px;font-size:26px;opacity:.6}.story.on .ava{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 6px #a855f7}.story i{position:absolute;top:0;right:4px;background:#e11d48;color:#fff;border-radius:9px;padding:0 6px;font:700 11px/18px system-ui}#discover .fab{position:fixed;right:18px;bottom:calc(186px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--grad);color:#fff;font-size:30px;z-index:3}.roomtop{display:flex;align-items:center;gap:8px}.roomtop p{flex:1;margin:0;font-size:13px}.chat{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}.chat .msg{align-self:flex-start;cursor:pointer;animation:none;flex:none}.chat .msg.me{align-self:flex-end;color:#fff}.who{font-weight:700;font-size:13px}.time{display:block;text-align:right;font-size:11px;opacity:.65}.day{align-self:center;font-size:12px;opacity:.7;padding:2px 10px}.quote{border-left:3px solid currentColor;padding-left:8px;margin:2px 0 4px;font-size:13px;opacity:.75}'));
 let M={};
 const meta=async()=>{const {data}=await sb.rpc('lounge_meta');if(data)M=data};
 const colour=s=>'hsl('+[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7)+' 70% 45%)';
@@ -107,7 +113,7 @@ room=i=>go(async()=>{const [name,start]=rooms[i],lastSeen=S&&S.r[i];view(name,li
       return a}}))],lastSeen)};
   const input=composer('Message',async v=>{const q=reply;setReply(null);const {error}=await sb.rpc('room_say',{p_room:i,p_body:v,p_quote:q?q.id:null});
     if(error){alert(/slow down/.test(error.message)?'Slow down and try again later.':'Not sent. Try again.');input.querySelector('input').value=v;return}await fetchD();await meta();draw()});
-  box.append(count,btn('Next room',()=>room((i+1)%rooms.length)),nameSwitch(),log,note,bar,input);await meta();draw();
+  const top=el('div','','roomtop');top.append(count,btn('Next ›',()=>room((i+1)%rooms.length)),more(nameSwitch()));box.append(top,log,note,bar,input);await meta();draw();
   let x=0;log.ontouchstart=e=>x=e.touches[0].clientX;log.ontouchend=e=>{if(x-e.changedTouches[0].clientX>80)room((i+1)%rooms.length)};
   every(log,async()=>{if(await fetchD()&&log.isConnected){await meta();draw()}})});
 
