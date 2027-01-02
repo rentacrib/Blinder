@@ -130,7 +130,11 @@ const row=(...k)=>{const r=el('div','','row');r.append(...k);return r};
 Object.assign(pages,{
  Complaints:['reports','M4 5h16v11H9l-5 4z',async v=>{v.append(btn('Log a complaint',async()=>{const o=await form('Log a complaint',[['via','Came by WhatsApp, call or email?'],['about','Who is it about?'],['text','What happened?']]);if(o)run('logc',o)},'go'));
   for(const c of await api('complaints'))v.append(marked(c.status,card(el('b','About '+(c.about||'the app')),el('div',c.body),el('div',[c.username||'Logged by admin',c.via].join(', '),'mute'),el('span',label(c.status),'badge '+c.status),row(btn('Claim',()=>run('cstatus',{n:c.id,status:'progress'})),btn('Mark solved',()=>run('cstatus',{n:c.id,status:'solved'}))))));filters(v)}],
- Lounge:['lounge','M4 4h16v12H8l-4 4zM8 8h8M8 12h5',async v=>{const d=await api('lounge');for(const kind of['post','drop'])for(const p of d[kind])v.append(card(el('div',p.body),el('div',p.username+', reports: '+p.reports+(p.hidden?', hidden':''),'mute'),row(btn(p.hidden?'Restore':'Hide',()=>run('hide',{kind,n:p.id,on:!p.hidden})))))}],
+ Lounge:['lounge','M4 4h16v12H8l-4 4zM8 8h8M8 12h5',async v=>{const d=await api('lounge');for(const kind of['post','drop'])for(const p of d[kind])v.append(card(el('div',p.body),el('div',p.username+', reports: '+p.reports+(p.hidden?', hidden':''),'mute'),row(btn(p.hidden?'Restore':'Hide',()=>run('hide',{kind,n:p.id,on:!p.hidden})))));
+  const replies=async(a={})=>{const{data,error}=await sb.rpc('admin_drop_replies',a);if(error){alert(error.message);return}
+   box.textContent='';box.append(el('b','Daily Drop replies'));if(!data.length)box.append(el('p','No replies yet.','mute'));
+   for(const r of data)box.append(card(el('div',r.body),el('div',r.username+', reports: '+r.reports+(r.hidden?', hidden':''),'mute'),row(btn(r.hidden?'Restore':'Hide',()=>replies({p_id:r.id,p_hide:!r.hidden})))))};
+  const box=el('div','','stack');v.append(box);await replies()}],
  Content:['content','M4 20h4L19 9l-4-4L4 16z',async v=>{v.append(btn('New announcement',async()=>{const o=await form('New announcement',[['text','Announcement to all users']],'Send');if(o)run('announce',o)},'go'));
   for(const x of(await api('notices')).filter(x=>!x.target))v.append(card(el('div',x.body),el('div',x.status,'mute'),me.role==='owner'?row(btn('Approve',()=>run('notice',{n:x.id,status:'live'})),btn('Take down',()=>run('notice',{n:x.id,status:'off'}))):''));
   // the 60 questions repeat from 1 Jan 2027 (Harare time), so show each one's next date
