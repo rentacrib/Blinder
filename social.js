@@ -72,6 +72,58 @@ function showDrop(){view('Daily Drop',true);
 document.querySelector('nav [data-tab=discover]').addEventListener('click',home);
 
 document.querySelector('[data-soon]')?.remove();
+// Group-chat view: times, day dividers, bubbles, replies
+document.head.append(el('style','.chat{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}.chat .msg{align-self:flex-start;cursor:pointer;animation:none;flex:none}.chat .msg.me{align-self:flex-end;color:#fff}.who{font-weight:700;font-size:13px}.time{display:block;text-align:right;font-size:11px;opacity:.65}.day{align-self:center;font-size:12px;opacity:.7;padding:2px 10px}.quote{border-left:3px solid currentColor;padding-left:8px;margin:2px 0 4px;font-size:13px;opacity:.75}'));
+let M={};
+const meta=async()=>{const {data}=await sb.rpc('lounge_meta');if(data)M=data};
+const colour=s=>'hsl('+[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7)+' 70% 45%)';
+const day=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()==t.toDateString()?'Today':d.toDateString()==y.toDateString()?'Yesterday':d.toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+// items: {id,key,who,text,mine,actions()}
+function chat(){const log=el('div','','chat');let sig='',open=null,first=true,seen=0;
+  log.show=(items,lastSeen)=>{if(first)seen=lastSeen||0;const s=JSON.stringify([items.map(x=>[x.id,M[x.key]]),open]);if(s===sig)return;sig=s;
+    const bottom=first||log.scrollHeight-log.scrollTop-log.clientHeight<80,y=log.scrollTop;log.textContent='';let prev='',marked=false,line=null;
+    if(!items.length)log.append(el('p','No messages yet.','hint'));
+    items.forEach(x=>{const [at,qwho,qtext]=M[x.key]||[],d=at&&new Date(at);
+      if(d&&day(d)!==prev){prev=day(d);log.append(el('div',prev,'day'))}
+      if(seen&&!marked&&!x.mine&&x.id>seen){marked=true;line=el('div','New messages','day');log.append(line)}
+      const b=el('div','',x.mine?'msg me':'msg');
+      if(!x.mine){const w=el('div',x.who,'who');w.style.color=colour(x.who);b.append(w)}
+      if(qwho){const q=el('div','','quote');q.append(el('b',qwho),el('div',qtext));b.append(q)}
+      b.append(el('div',x.text));if(d)b.append(el('span',d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),'time'));
+      if(x.actions){b.tabIndex=0;b.onclick=e=>{if(e.target.closest('button'))return;open=open===x.id?null:x.id;log.show(items)};b.onkeydown=e=>{if(e.key==='Enter'&&e.target===b)b.click()}}
+      log.append(b);if(open===x.id&&x.actions){const t=el('div','','tools2');t.append(...x.actions());if(x.mine)t.style.alignSelf='flex-end';log.append(t)}});
+    requestAnimationFrame(()=>{log.scrollTop=first&&line?line.offsetTop-log.offsetTop-40:bottom?log.scrollHeight:y;first=false})};
+  return log}
+const every=(log,fn)=>{timer=setInterval(()=>{if(!log.isConnected)return clearInterval(timer);if(!document.hidden&&!$('discover').hidden)fn()},5000)};
+
+room=i=>go(async()=>{const [name,start]=rooms[i],lastSeen=S&&S.r[i];view(name,list);
+  const count=el('p'),log=chat(),note=el('p'),bar=el('div','','tools2');let reply=null;bar.hidden=true;
+  const setReply=r=>{reply=r;bar.hidden=!r;bar.textContent='';if(r){bar.append(el('small','Replying to '+r.who+': '+r.text.slice(0,50)),btn('Cancel',()=>setReply(null)));input.querySelector('input').focus()}};
+  const draw=()=>{count.textContent=D.talking[i]+' talking · tap to reply, swipe left to hop';see('r',i,D.rooms[i]);
+    log.show([{id:0,text:start,who:'Blinder Host · team'},...D.rooms[i].map(([id,who,text,mine])=>({id,key:id,who,text,mine,actions:()=>{
+      const a=[btn('Reply',()=>setReply({id,who:mine?'yourself':who,text}))];
+      if(!mine){const block=el('button','Block');sure(block,async()=>{await act('block',id);draw()});
+        a.push(btn('Whisper',async()=>{if(await act('request',id,showName?'show':null))note.textContent='Private chat request sent to '+who+'. They must accept.'}),btn('Report',async()=>{if(await act('report',id)){note.textContent='Reported. Thank you.';draw()}}),block)}
+      return a}}))],lastSeen)};
+  const input=composer('Message',async v=>{const q=reply;setReply(null);const {error}=await sb.rpc('room_say',{p_room:i,p_body:v,p_quote:q?q.id:null});
+    if(error){alert(/slow down/.test(error.message)?'Slow down and try again later.':'Not sent. Try again.');input.querySelector('input').value=v;return}await fetchD();await meta();draw()});
+  box.append(count,btn('Next room',()=>room((i+1)%rooms.length)),nameSwitch(),log,note,bar,input);await meta();draw();
+  let x=0;log.ontouchstart=e=>x=e.touches[0].clientX;log.ontouchend=e=>{if(x-e.changedTouches[0].clientX>80)room((i+1)%rooms.length)};
+  every(log,async()=>{if(await fetchD()&&log.isConnected){await meta();draw()}})});
+
+thread=id=>go(async()=>{const p=D.posts.find(x=>x.id==id);view('Replies',feed);if(!p){box.append(el('p','This post is no longer available.'));return}
+  const log=chat(),lastSeen=S&&S.p[id];
+  const draw=()=>{const c=(D.posts.find(x=>x.id==id)||{c:[]}).c;see('p',id,c);
+    log.show(c.map(([cid,text,mine])=>({id:cid,key:cid,who:'Anonymous',text,mine,actions:mine?null:()=>[...safety('report','block',cid,draw).children]})),lastSeen)};
+  box.append(panel('',el('small',p.t),el('h2',p.b)),log,composer('Reply',async v=>{await act('comment',id,v);await meta();draw()}));await meta();draw();
+  every(log,async()=>{if(await fetchD()&&log.isConnected){await meta();draw()}})});
+
+dthread=(rid,text)=>go(async()=>{view('Replies',drop);const log=chat(),lastSeen=!rid&&S&&S.d;
+  const call=async extra=>{const {data,error}=await sb.rpc('drop_thread',{p_rid:rid,...extra});if(error&&extra)alert(/slow down/.test(error.message)?'Slow down and try again later.':'Not sent. Try again.');return error?null:data};
+  const draw=async extra=>{const rows=await call(extra);if(!rows||!log.isConnected)return;await meta();if(!rid)see('d',0,rows);
+    log.show(rows.map(([id,body,mine])=>({id,key:'d'+id,who:'Anonymous',text:body,mine,actions:mine?null:()=>[btn('Report',()=>draw({p_report:id}))]})),lastSeen)};
+  box.append(panel('',el('small',rid?'Anonymous':'You'),el('div',text)),log,composer('Reply',v=>draw({p_val:v})));await draw();every(log,()=>draw())});
+
 })();
 ;
 (()=>{
